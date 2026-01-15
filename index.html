@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Aura Gallery ✨ - Ultimate Waifu Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --primary: #ff85a2; /* Aura Pink */
+            --primary-dim: rgba(255, 133, 162, 0.2);
+            --primary-dark: #e65c7d;
+            --bg: #0a0c10;
+            --bg-gradient: radial-gradient(circle at top right, #1a1d26 0%, #0a0c10 100%);
+            --surface: rgba(22, 27, 34, 0.95);
+            --card-bg: #161b22;
+            --text: #f0f6fc;
+            --text-muted: #8b949e;
+            --border: rgba(255, 255, 255, 0.05);
+            --gradient-card: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
+            --shadow-card: 0 10px 30px -5px rgba(0,0,0,0.5);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+            --header-height: 60px; /* Fixed compact header height */
+        }
+
+        [data-theme="light"] {
+            --bg: #f6f8fa;
+            --bg-gradient: linear-gradient(135deg, #ffffff 0%, #f0f2f5 100%);
+            --surface: rgba(255, 255, 255, 0.95);
+            --card-bg: #ffffff;
+            --text: #24292f;
+            --text-muted: #57606a;
+            --border: rgba(0, 0, 0, 0.08);
+            --shadow-card: 0 8px 20px -5px rgba(0,0,0,0.1);
+        }
+
+        /* --- RESET & BASE --- */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed; /* Parallax-ish feel */
+            color: var(--text);
+            margin: 0;
+            overflow-x: hidden;
+            padding-bottom: calc(70px + var(--safe-bottom));
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* --- SKELETON LOADING --- */
+        .skeleton {
+            background: linear-gradient(90deg, var(--card-bg) 25%, var(--surface) 50%, var(--card-bg) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+            border-radius: 16px;
+        }
+        @keyframes skeleton-loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* --- HEADER (Redesigned for Space) --- */
+        .header {
+            position: fixed; top: 0; width: 100%; z-index: 100;
+            background: var(--surface);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            height: var(--header-height);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        
+        .logo { 
+            font-size: 1.1rem; font-weight: 800; color: var(--primary); 
+            white-space: nowrap; display: flex; align-items: center; gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Scrollable Controls Area */
+        .controls-scroll-area {
+            display: flex; align-items: center; gap: 12px;
+            overflow-x: auto; 
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+            padding: 4px 0;
+            max-width: 70%;
+        }
+        .controls-scroll-area::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+        
+        /* Controls */
+        .controls { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+
+        /* Custom Select for Gallery UI (Compact) */
+        .custom-select-wrapper { position: relative; flex-shrink: 0; }
+        .custom-select {
+            appearance: none; -webkit-appearance: none;
+            background: var(--card-bg); border: 1px solid var(--border);
+            color: var(--text); padding: 4px 18px 4px 24px;
+            border-radius: 14px; font-size: 0.7rem; font-weight: 700;
+            cursor: pointer; text-align: left;
+            white-space: nowrap;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4' viewBox='0 0 6 4'%3E%3Cpath fill='%23ff85a2' d='M0 0l3 4 3-4z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 6px center;
+            transition: border-color 0.2s;
+        }
+        .custom-select:hover { border-color: var(--primary-dim); }
+        .select-icon {
+            position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+            font-size: 0.7rem; pointer-events: none; opacity: 0.8;
+        }
+
+        /* SFW/NSFW Toggle Switch (Compact) */
+        .mode-switch-container {
+            display: flex; align-items: center; gap: 6px;
+            background: var(--card-bg);
+            padding: 2px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .mode-label {
+            font-size: 0.6rem; font-weight: 700; padding: 0 6px; cursor: pointer;
+            opacity: 0.5; transition: 0.3s;
+        }
+        .mode-label.active { opacity: 1; color: var(--primary); }
+        
+        /* Visual toggle slider */
+        .mode-slider {
+            width: 28px; height: 16px; background-color: #333; border-radius: 16px;
+            position: relative; cursor: pointer; transition: background-color 0.3s;
+            flex-shrink: 0;
+        }
+        .mode-slider::before {
+            content: ''; position: absolute; height: 12px; width: 12px; left: 2px; bottom: 2px;
+            background-color: white; border-radius: 50%; transition: 0.3s;
+        }
+        .mode-switch-container.nsfw-mode .mode-slider { background-color: var(--primary); }
+        .mode-switch-container.nsfw-mode .mode-slider::before { transform: translateX(12px); }
+        .mode-switch-container.nsfw-mode .mode-nsfw { opacity: 1; color: var(--primary); }
+        .mode-switch-container.nsfw-mode .mode-sfw { opacity: 0.5; color: var(--text); }
+        
+        #themeBtn {
+            background:none; border:none; font-size:1rem; cursor:pointer; color:var(--text); 
+            padding: 6px; flex-shrink: 0; display: flex; align-items: center;
+        }
+
+
+        /* --- GALLERY GRID --- */
+        .gallery-container {
+            margin-top: calc(var(--header-height) + 10px); /* Adjusted for fixed header */
+            padding: 10px;
+            min-height: 100vh;
+        }
+        #galleryGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* Slightly smaller on mobile */
+            gap: 12px;
+        }
+        @media (min-width: 768px) {
+            #galleryGrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; }
+            .gallery-container { padding: 20px; }
+        }
+
+        /* --- CARD DESIGN --- */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
+            aspect-ratio: 2/3;
+            border: 1px solid var(--border);
+            user-select: none;
+            cursor: zoom-in;
+            opacity: 0; /* Start hidden for fade-in effect */
+            animation: cardFadeIn 0.5s forwards;
+        }
+        @keyframes cardFadeIn { to { opacity: 1; } }
+
+        .card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 15px 40px -5px rgba(255, 133, 162, 0.15);
+            border-color: var(--primary-dim);
+            z-index: 2;
+        }
+        .card:active { transform: scale(0.98); }
+
+        .card-img-box {
+            width: 100%; height: 100%;
+            position: relative;
+            background: #000;
+        }
+        .card-img {
+            width: 100%; height: 100%; object-fit: cover;
+            display: block; transition: opacity 0.5s ease;
+        }
+
+        .card-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 16px;
+            background: var(--gradient-card);
+            display: flex; flex-direction: column; justify-content: flex-end;
+            height: 20%;
+            pointer-events: none;
+        }
+
+        .card-footer {
+            display: flex; justify-content: flex-end; align-items: center;
+            pointer-events: auto;
+        }
+
+        .card-actions {
+            position: absolute; top: 10px; right: 10px;
+            display: flex; flex-direction: column; gap: 8px;
+            pointer-events: auto; z-index: 10;
+        }
+        
+        .action-btn {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: rgba(0,0,0,0.4);
+            color: white;
+        }
+        .btn-save {
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-save.saved {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+        .btn-hd {
+            font-size: 0.55rem; font-weight: 800; letter-spacing: 0.5px;
+            width: auto; height: auto; padding: 4px 8px; border-radius: 10px;
+        }
+        .action-btn:active { transform: scale(0.9); }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%;
+            height: calc(60px + var(--safe-bottom));
+            background: var(--surface);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around;
+            padding-bottom: var(--safe-bottom);
+            z-index: 100;
+        }
+        .nav-item {
+            flex: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: var(--text-muted); font-size: 0.7rem; font-weight: 700;
+            cursor: pointer; transition: 0.2s; height: 100%;
+        }
+        .nav-icon { font-size: 1.3rem; margin-bottom: 2px; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item.active .nav-icon { transform: translateY(-2px) scale(1.1); filter: drop-shadow(0 0 8px var(--primary-dim)); }
+
+        /* --- UTILS --- */
+        .hidden { display: none !important; }
+        
+        #loadingTrigger {
+            height: 60px; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            margin-top: 10px; gap: 8px; color: var(--text-muted); font-size: 0.8rem;
+        }
+        .spinner {
+            width: 24px; height: 24px; border: 3px solid var(--border);
+            border-top-color: var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .status-message {
+            text-align: center; padding: 60px 20px; color: var(--text-muted);
+            display: flex; flex-direction: column; align-items: center; gap: 20px;
+        }
+        .status-btn {
+            background: var(--primary); color: white; border: none;
+            padding: 12px 30px; border-radius: 30px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 133, 162, 0.4);
+            transition: transform 0.2s;
+        }
+        .status-btn:hover { transform: scale(1.05); }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: var(--surface); border: 1px solid var(--primary);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            color: var(--text); padding: 10px 24px; border-radius: 40px;
+            font-size: 0.8rem; font-weight: 700; opacity: 0; pointer-events: none;
+            transition: all 0.3s; z-index: 2000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header UI (Compact) -->
+    <header class="header" id="headerEl">
+        <!-- Logo -->
+        <div class="logo">
+            <span>✨ Aura</span>
+        </div>
+        
+        <!-- Controls Area (Scrollable on mobile) -->
+        <div class="controls-scroll-area">
+            <div class="controls">
+                <!-- SFW / NSFW Toggle -->
+                <div class="mode-switch-container" id="modeSwitchCtn" onclick="toggleMode()">
+                    <span class="mode-label mode-sfw active" id="modeSfwLabel">SFW</span>
+                    <div class="mode-slider"></div>
+                    <span class="mode-label mode-nsfw" id="modeNsfwLabel">NSFW</span>
+                </div>
+
+                <!-- Tags Selector -->
+                <div class="custom-select-wrapper">
+                    <span class="select-icon">🏷️</span>
+                    <select id="tagSelect" class="custom-select" onchange="handleTagChange()">
+                        <!-- Options injected via JS -->
+                    </select>
+                </div>
+
+                <!-- Sort / Order By -->
+                <div class="custom-select-wrapper">
+                    <span class="select-icon">🕒</span>
+                    <select id="sortSelect" class="custom-select" onchange="handleSortChange()">
+                        <option value="uploaded_at">NEWEST</option>
+                        <option value="favorites">POPULAR</option>
+                        <option value="random">RANDOM</option>
+                    </select>
+                </div>
+
+                <button id="themeBtn" onclick="toggleTheme()">◑</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="gallery-container">
+        <!-- Grid -->
+        <div id="galleryGrid"></div>
+        
+        <!-- Loading Sentinel -->
+        <div id="loadingTrigger">
+            <div class="spinner hidden" id="mainSpinner"></div>
+            <span id="cooldownMsg" class="hidden"></span>
+        </div>
+
+        <!-- Empty State (for Collection) -->
+        <div id="emptyState" class="status-message hidden">
+            <span style="font-size:3rem; opacity:0.5;">💔</span>
+            <p>Koleksi masih kosong.<br>Simpan waifu favoritmu di tab Explore!</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="status-message hidden">
+            <span style="font-size:3rem;">⚠️</span>
+            <p>Terjadi kesalahan koneksi.</p>
+            <button class="status-btn" onclick="initFetch(true)">COBA LAGI</button>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('explore', this)">
+            <span class="nav-icon">✨</span>
+            <span>Explore</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('collection', this)">
+            <span class="nav-icon">❤️</span>
+            <span>Collection</span>
+        </div>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Saved to Collection</span>
+    </div>
+
+    <script>
+        /* --- CONFIGURATION --- */
+        const tags = [
+            "maid", "waifu", "marin-kitagawa", "mori-calliope", "raiden-shogun", 
+            "oppai", "selfies", "uniform", "kamisato-ayaka", "ass", "hentai", 
+            "milf", "oral", "paizuri", "ecchi", "ero"
+        ];
+        
+        // State
+        let state = {
+            currentTag: "waifu", // Default Tag
+            currentSort: "random", // Default Order
+            isNsfw: false, // Default Mode: SFW (false)
+            mode: 'explore', // 'explore' or 'collection'
+            images: [],
+            loadedIds: new Set(),
+            collection: JSON.parse(localStorage.getItem('aura_collection') || '[]'),
+            isFetching: false,
+            isCoolingDown: false, // Cooldown state
+            requestCount: 0, // Number of loops completed
+            page: 1
+        };
+
+        let fetchAbortController = null;
+        let cooldownTimeout = null;
+
+        /* --- DOM ELEMENTS --- */
+        const gridEl = document.getElementById('galleryGrid');
+        const tagSelect = document.getElementById('tagSelect');
+        const sortSelect = document.getElementById('sortSelect');
+        const mainSpinner = document.getElementById('mainSpinner');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+        const headerEl = document.getElementById('headerEl');
+        const modeSwitchCtn = document.getElementById('modeSwitchCtn');
+        const modeSfwLabel = document.getElementById('modeSfwLabel');
+        const modeNsfwLabel = document.getElementById('modeNsfwLabel');
+        const cooldownMsg = document.getElementById('cooldownMsg');
+
+        /* --- INITIALIZATION --- */
+        function init() {
+            // Load saved SFW/NSFW preference
+            const savedMode = localStorage.getItem('aura_nsfw');
+            if (savedMode !== null) {
+                state.isNsfw = savedMode === 'true';
+            }
+            updateModeUI(); // Update toggle UI based on state
+
+            // Populate Tags
+            tags.forEach(tag => {
+                let opt = document.createElement('option');
+                opt.value = tag;
+                opt.innerText = tag.toUpperCase();
+                if (tag === state.currentTag) opt.selected = true;
+                tagSelect.appendChild(opt);
+            });
+
+            // Set Default Sort to Random explicitly in UI
+            sortSelect.value = state.currentSort;
+
+            // Load Theme
+            if (localStorage.getItem('aura_theme') === 'light') {
+                document.body.setAttribute('data-theme', 'light');
+            }
+
+            // Initial Load
+            initFetch(true);
+        }
+
+        /* --- MODE TOGGLING --- */
+        function toggleMode() {
+            state.isNsfw = !state.isNsfw; // Flip boolean
+            localStorage.setItem('aura_nsfw', state.isNsfw); // Save preference
+            updateModeUI();
+            initFetch(true); // Reload gallery with new mode
+        }
+
+        function updateModeUI() {
+            if (state.isNsfw) {
+                modeSwitchCtn.classList.add('nsfw-mode');
+                modeSfwLabel.classList.remove('active');
+                modeNsfwLabel.classList.add('active');
+            } else {
+                modeSwitchCtn.classList.remove('nsfw-mode');
+                modeSfwLabel.classList.add('active');
+                modeNsfwLabel.classList.remove('active');
+            }
+        }
+
+        /* --- COOLDOWN CALCULATOR --- */
+        function getCooldownDuration(loopCount) {
+            if (loopCount <= 2) return 1000;       // 1 detik
+            if (loopCount <= 5) return 1500;       // 1.5 detik
+            if (loopCount <= 10) return 2000;     // 2 detik
+            return 60000;                          // 60 detik (Anti-spam heavy)
+        }
+
+        function startCooldown() {
+            if (cooldownTimeout) clearTimeout(cooldownTimeout);
+            
+            state.isCoolingDown = true;
+            state.requestCount++;
+            
+            const duration = getCooldownDuration(state.requestCount);
+            
+            // Show cooldown message if it's long (e.g. > 2s)
+            if (duration > 2000) {
+                cooldownMsg.innerText = `Cooldown: ${Math.ceil(duration/1000)}s`;
+                cooldownMsg.classList.remove('hidden');
+            }
+
+            cooldownTimeout = setTimeout(() => {
+                state.isCoolingDown = false;
+                cooldownMsg.classList.add('hidden');
+            }, duration);
+        }
+
+        /* --- FETCHING LOGIC --- */
+        async function initFetch(reset = false) {
+            if (state.mode === 'collection') return;
+
+            // Reset logic
+            if (reset) {
+                if (fetchAbortController) fetchAbortController.abort();
+                fetchAbortController = new AbortController();
+                gridEl.innerHTML = '';
+                state.images = [];
+                state.loadedIds.clear();
+                state.page = 1;
+                
+                // Reset loop count only on manual reset (tag change etc), not infinite scroll
+                state.requestCount = 0;
+                if (cooldownTimeout) clearTimeout(cooldownTimeout);
+                state.isCoolingDown = false;
+                cooldownMsg.classList.add('hidden');
+
+                errorState.classList.add('hidden');
+                emptyState.classList.add('hidden');
+                mainSpinner.classList.remove('hidden');
+            }
+
+            // Guard clauses
+            if (state.isFetching) return;
+            if (state.isCoolingDown && !reset) {
+                // Don't fetch if we are cooling down (unless it's a hard reset)
+                console.log("Cooling down... skipping fetch");
+                return;
+            }
+
+            state.isFetching = true;
+
+            try {
+                const baseUrl = 'https://api.waifu.im/search';
+                const params = new URLSearchParams({
+                    limit: 30,
+                    is_nsfw: state.isNsfw.toString(),
+                    included_tags: state.currentTag,
+                    order_by: state.currentSort
+                });
+
+                const res = await fetch(`${baseUrl}?${params}`, { 
+                    signal: fetchAbortController.signal 
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const data = await res.json();
+
+                if (data.images && data.images.length > 0) {
+                    renderCards(data.images, false);
+                    // Start cooldown AFTER a successful fetch
+                    startCooldown(); 
+                } else {
+                    if (gridEl.children.length === 0) {
+                        errorState.querySelector('p').innerText = "Tidak ada gambar ditemukan.";
+                        errorState.classList.remove('hidden');
+                        mainSpinner.classList.add('hidden');
+                    }
+                }
+
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                console.error("Fetch error:", err);
+                if (gridEl.children.length === 0) {
+                    errorState.classList.remove('hidden');
+                    mainSpinner.classList.add('hidden');
+                }
+            } finally {
+                state.isFetching = false;
+                fetchAbortController = null;
+                // Only hide spinner if we are not waiting for the staggered render delay or similar
+                // Actually, keep spinner running if we might fetch more soon? 
+                // Better to hide spinner after first batch renders.
+            }
+        }
+
+        /* --- RENDERING --- */
+        function renderCards(imageList, isCollectionMode) {
+            // If collection mode, render immediately (no stagger needed as much)
+            if (isCollectionMode) {
+                const fragment = document.createDocumentFragment();
+                let addedCount = 0;
+                imageList.forEach(img => {
+                    if (state.loadedIds.has(img.image_id)) return; // prevent dupes in collection view if logic changes
+                    state.loadedIds.add(img.image_id);
+                    const card = createCardElement(img, true);
+                    fragment.appendChild(card);
+                    addedCount++;
+                });
+                if (addedCount > 0) gridEl.appendChild(fragment);
+                return;
+            }
+
+            // Explore Mode: Staggered Rendering
+            // User wants: "satu persatu di render... agar saat di scroll kartu sudah menampilkan gambar"
+            // We will append DOM elements one by one with a small delay (50ms) to prevent 
+            // layout thrashing and give a smooth "waterfall" loading effect.
+            
+            let index = 0;
+            function processNext() {
+                if (index >= imageList.length) {
+                    mainSpinner.classList.add('hidden'); // Hide spinner when batch is done
+                    return;
+                }
+
+                const img = imageList[index];
+                if (!state.loadedIds.has(img.image_id)) {
+                    state.loadedIds.add(img.image_id);
+                    const card = createCardElement(img, false);
+                    gridEl.appendChild(card);
+                }
+                
+                index++;
+                // 50ms delay per card creates a smooth non-blocking render
+                // Adjust this value to control the "waterfall" speed
+                setTimeout(processNext, 50); 
+            }
+
+            processNext();
+        }
+
+        function createCardElement(img, isCollectionMode) {
+            const isSaved = state.collection.some(item => item.image_id === img.image_id);
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            // Card HTML Structure
+            card.innerHTML = `
+                <div class="card-img-box skeleton">
+                    <img src="${img.url}" class="card-img" loading="lazy" decoding="async" alt="Waifu" onclick="openHD('${img.url}')" onload="this.parentElement.classList.remove('skeleton')">
+                    
+                    <div class="card-overlay">
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="action-btn btn-hd" onclick="openHD('${img.url}')">HD</button>
+                        <button class="action-btn btn-save ${isSaved ? 'saved' : ''}" 
+                            onclick="toggleSave(this, '${img.image_id}')">
+                            ${isSaved ? '♥' : '♡'}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            card.dataset.imgId = img.image_id; 
+            card.imgData = img; 
+
+            return card;
+        }
+
+        /* --- ACTIONS --- */
+        function toggleSave(btn, id) {
+            const card = btn.closest('.card');
+            const imgData = card.imgData;
+            
+            const existingIndex = state.collection.findIndex(x => x.image_id === id);
+
+            if (existingIndex !== -1) {
+                state.collection.splice(existingIndex, 1);
+                btn.classList.remove('saved');
+                btn.innerHTML = '♡';
+                showToast("Removed from Collection");
+                
+                if (state.mode === 'collection') {
+                    card.style.transform = 'scale(0)';
+                    setTimeout(() => card.remove(), 200);
+                    if (state.collection.length === 0) emptyState.classList.remove('hidden');
+                }
+            } else {
+                state.collection.push(imgData);
+                btn.classList.add('saved');
+                btn.innerHTML = '♥';
+                showToast("Saved to Collection");
+            }
+
+            localStorage.setItem('aura_collection', JSON.stringify(state.collection));
+        }
+
+        function openHD(url) {
+            location.href = url;
+        }
+
+        /* --- UI CONTROLS --- */
+        function handleTagChange() {
+            state.currentTag = tagSelect.value;
+            initFetch(true);
+        }
+
+        function handleSortChange() {
+            state.currentSort = sortSelect.value;
+            initFetch(true);
+        }
+
+        function switchTab(mode, el) {
+            state.mode = mode;
+            
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+
+            if (mode === 'explore') {
+                headerEl.classList.remove('hidden');
+                errorState.classList.add('hidden');
+                emptyState.classList.add('hidden');
+                mainSpinner.classList.remove('hidden');
+                gridEl.innerHTML = '';
+                // Don't clear loadedIds here if we want to cache, but usually tab switch implies fresh context or persistence.
+                // Let's keep simple: clear view, keep cache logic simple (re-fetch is safest for consistency)
+                state.loadedIds.clear(); 
+                state.images = [];
+                state.page = 1;
+                initFetch(true);
+            } else {
+                headerEl.classList.add('hidden');
+                mainSpinner.classList.add('hidden');
+                errorState.classList.add('hidden');
+                gridEl.innerHTML = ''; 
+                renderCards([...state.collection].reverse(), true);
+            }
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const isLight = body.getAttribute('data-theme') === 'light';
+            if (isLight) {
+                body.removeAttribute('data-theme');
+                localStorage.setItem('aura_theme', 'dark');
+            } else {
+                body.setAttribute('data-theme', 'light');
+                localStorage.setItem('aura_theme', 'light');
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        /* --- INFINITE SCROLL --- */
+        const observer = new IntersectionObserver((entries) => {
+            // Trigger fetch only when hitting bottom AND NOT cooling down
+            // Note: initFetch itself checks isCoolingDown, so this is double safety.
+            if (entries[0].isIntersecting && !state.isFetching && state.mode === 'explore') {
+                initFetch(false);
+            }
+        }, { rootMargin: '200px' });
+
+        observer.observe(document.getElementById('loadingTrigger'));
+
+        init();
+
+    </script>
+</body>
+</html>
